@@ -28,7 +28,8 @@ Date: 2026-12-18
 - Screen capture and system/tab audio support varies by browser and OS; mobile browser support is limited.
 - Uploads are limited by the configured 50 MB bucket cap and provider/network limits.
 - Chat and playback endpoints currently poll over HTTP; durable rate limiting and automated room-expiry cleanup are not included.
-- No CI result or cross-device test for this feature branch is available yet.
+- GitHub Actions CI passed on the feature branch: dependency install, TypeScript typecheck, ESLint, and production build. One pre-existing unused-type lint warning remains in `components/room-call.tsx`.
+- No two-device or cross-network verification has been performed for the new watch features.
 - Production database migration 0006 must be applied before enabling these features on production.
 
 ## Required rollout
