@@ -15,8 +15,11 @@ export function RoomPresence({ roomId }: { roomId: string }) {
 
   const refresh = useCallback(async () => {
     const response = await fetch('/api/rooms/' + roomId, { cache: 'no-store' });
-    if (!response.ok) throw new Error('Your room connection needs to be restored.');
-    const result = await response.json() as { participants: Participant[]; selfSlot: number };
+    const result = await response.json().catch(() => null) as
+      | { participants: Participant[]; selfSlot: number; error?: string }
+      | null;
+    if (!response.ok) throw new Error(result?.error || 'Your room connection needs to be restored.');
+    if (!result || !Array.isArray(result.participants)) throw new Error('The room service returned an invalid presence response.');
     setParticipants(result.participants);
     setSelfSlot(result.selfSlot);
     setError('');
@@ -34,8 +37,8 @@ export function RoomPresence({ roomId }: { roomId: string }) {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ action: 'join', displayName: 'Guest' }),
         });
-        const joinResult = await joined.json() as { error?: string };
-        if (!joined.ok) throw new Error(joinResult.error || 'Could not join this room.');
+        const joinResult = await joined.json().catch(() => null) as { error?: string } | null;
+        if (!joined.ok) throw new Error(joinResult?.error || 'Could not join this room.');
       })();
     }
 
@@ -43,13 +46,11 @@ export function RoomPresence({ roomId }: { roomId: string }) {
       if (!active) return;
       await refresh();
       if (!active) return;
-
       presenceTimer = setInterval(() => {
         void refresh().catch((cause: unknown) => {
           if (active) setError(cause instanceof Error ? cause.message : 'Presence update failed.');
         });
       }, 5000);
-
       heartbeatTimer = setInterval(async () => {
         try {
           const response = await fetch('/api/rooms/' + roomId, {
@@ -57,9 +58,9 @@ export function RoomPresence({ roomId }: { roomId: string }) {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ action: 'heartbeat' }),
           });
-          if (!response.ok) throw new Error('Your seat could not be renewed. Refresh to reconnect.');
-          const result = await response.json() as { slot?: number; rejoined?: boolean };
-          if (result.rejoined && result.slot) {
+          const result = await response.json().catch(() => null) as { slot?: number; rejoined?: boolean; error?: string } | null;
+          if (!response.ok) throw new Error(result?.error || 'Your seat could not be renewed. Refresh to reconnect.');
+          if (result?.rejoined && result.slot) {
             setSelfSlot(result.slot);
             await refresh();
           }
@@ -68,6 +69,7 @@ export function RoomPresence({ roomId }: { roomId: string }) {
         }
       }, 20000);
     }).catch((cause: unknown) => {
+      joinPromiseRef.current = null;
       if (active) setError(cause instanceof Error ? cause.message : 'Could not connect to the room.');
     }).finally(() => {
       if (active) setLoading(false);
@@ -127,6 +129,7 @@ export function RoomPresence({ roomId }: { roomId: string }) {
       <div className="presence-footer">
         <span>{loading ? <><LoaderCircle className="spin" size={13}/> CONNECTING</> : error ? 'CONNECTION ISSUE' : 'PRESENCE UPDATES AUTOMATICALLY'}</span>
         <div className="presence-actions">
+          {error && <button type="button" onClick={() => window.location.reload()}>RETRY</button>}
           <button type="button" onClick={copyInvite}>{copied ? <Check size={13}/> : <Copy size={13}/>} {copied ? 'COPIED' : 'COPY INVITE'}</button>
           <button type="button" className="leave-room-button" onClick={leaveRoom}>LEAVE ROOM</button>
         </div>
