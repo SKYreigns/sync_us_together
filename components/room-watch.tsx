@@ -9,6 +9,8 @@ type ChatMessage = { id: string; sender_slot: number; body: string; created_at: 
 export function RoomWatch({ roomId }: { roomId: string }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const applyingRemote = useRef(false);
+  const activeMediaPath = useRef<string | null>(null);
+  const subtitleApplied = useRef<string | null>(null);
   const lastSyncAt = useRef(0);
   const chatCursor = useRef(new Date(Date.now() - 60_000).toISOString());
   const [playback, setPlayback] = useState<Playback | null>(null);
@@ -35,11 +37,14 @@ export function RoomWatch({ roomId }: { roomId: string }) {
     if (!response.ok) throw new Error(result?.error || 'Could not load shared playback.');
     const next = result?.state || null;
     setPlayback(next);
-    setSubtitleUrl(next?.subtitle_url || '');
+    if ((next?.subtitle_url || null) !== subtitleApplied.current) {
+      subtitleApplied.current = next?.subtitle_url || null;
+      setSubtitleUrl(next?.subtitle_url || '');
+    }
     const video = videoRef.current;
     if (!video || !next?.media_url) return;
-    const currentSrc = video.getAttribute('src') || '';
-    if (currentSrc !== next.media_url) {
+    if (activeMediaPath.current !== next.media_path) {
+      activeMediaPath.current = next.media_path;
       applyingRemote.current = true;
       video.src = next.media_url;
       video.load();
@@ -172,7 +177,7 @@ export function RoomWatch({ roomId }: { roomId: string }) {
           onPlay={() => void syncFromVideo(true)} onPause={() => void syncFromVideo(false)}
           onSeeked={() => void syncFromVideo(Boolean(videoRef.current && !videoRef.current.paused))}
           onRateChange={() => void syncFromVideo(Boolean(videoRef.current && !videoRef.current.paused))}
-          onTimeUpdate={() => void onTimeUpdate()}>{subtitleUrl && <track kind="subtitles" srcLang="en" label="Subtitles" src={subtitleUrl} default />}</video> :
+          onTimeUpdate={() => void onTimeUpdate()} onError={() => { activeMediaPath.current = null; void refresh().catch((cause) => setError(cause instanceof Error ? cause.message : 'Could not refresh media URL.')); }}>{subtitleUrl && <track kind="subtitles" srcLang="en" label="Subtitles" src={subtitleUrl} default />}</video> :
           <div className="watch-empty"><Play size={30}/><b>Your shared screen starts here</b><span>Paste a direct media URL or upload a video/audio file.</span></div>}
       </div>
       <form className="watch-link-form" onSubmit={(event) => void loadUrl(event)}>
