@@ -242,7 +242,7 @@ export function RoomCall({ roomId }: { roomId: string }) {
       setSharingScreen(true); setError('');
       videoTrack.addEventListener('ended', () => { void stopScreenShare(); }, { once: true });
     } catch (cause) {
-      screenStreamRef.current?.getTracks().forEach((track) => track.stop()); screenStreamRef.current = null;
+      if (screenStreamRef.current) await stopScreenShare().catch(() => undefined);
       setError(cause instanceof Error ? cause.message : 'Could not share this screen.');
     }
   }
