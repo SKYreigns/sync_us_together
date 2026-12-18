@@ -38,7 +38,7 @@ export async function POST(request: NextRequest, context: Context) {
   if (body.mediaPath !== undefined) {
     if (body.mediaPath === null) {
       update.media_path = null; update.media_title = null; update.media_kind = 'url';
-      update.current_time = 0; update.is_playing = false;
+      update.current_time = 0; update.is_playing = false; update.subtitle_url = null;
     } else if (body.kind === 'upload') {
       if (!body.mediaPath.startsWith(roomId + '/')) return NextResponse.json({ error: 'Invalid room media path.' }, { status: 400 });
       update.media_path = body.mediaPath; update.media_kind = 'upload';
@@ -55,8 +55,9 @@ export async function POST(request: NextRequest, context: Context) {
     }
   }
   if (body.subtitleUrl !== undefined) {
-    if (body.subtitleUrl === null || body.subtitleUrl.trim() === '') update.subtitle_url = null;
+    if (body.subtitleUrl === null || (typeof body.subtitleUrl === 'string' && body.subtitleUrl.trim() === '')) update.subtitle_url = null;
     else {
+      if (typeof body.subtitleUrl !== 'string') return NextResponse.json({ error: 'Invalid subtitle URL.' }, { status: 400 });
       let subtitle: URL;
       try { subtitle = new URL(body.subtitleUrl); } catch { return NextResponse.json({ error: 'Enter a valid subtitle URL.' }, { status: 400 }); }
       if (!['http:', 'https:'].includes(subtitle.protocol)) return NextResponse.json({ error: 'Only HTTP(S) subtitle URLs are supported.' }, { status: 400 });
