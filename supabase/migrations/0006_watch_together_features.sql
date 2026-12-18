@@ -24,7 +24,7 @@ begin
       and table_name = 'room_playback_state'
       and column_name = 'current_position_seconds'
   ) then
-    alter table public.room_playback_state rename column current_time to current_position_seconds;
+    alter table public.room_playback_state rename column "current_time" to current_position_seconds;
   end if;
 end $$;
 
