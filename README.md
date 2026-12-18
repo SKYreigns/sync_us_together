@@ -58,7 +58,7 @@ Use provider-issued, short-lived TURN credentials where possible. Redeploy after
 
 ## Important media limitations
 
-TWOGETHER does not bypass DRM, paywalls, authentication, or provider embedding restrictions. A normal webpage URL is not necessarily a playable media URL; use a direct media file URL or a browser-supported HLS stream. HLS playback depends on native browser support in this build. Screen capture and system/tab audio availability vary by browser, operating system, and device. Mobile browsers may not expose screen sharing. The current upload flow supports common MP4, WebM, MOV, Ogg, and audio formats, with a configured 500 MB bucket limit.
+TWOGETHER does not bypass DRM, paywalls, authentication, or provider embedding restrictions. A normal webpage URL is not necessarily a playable media URL; use a direct media file URL or a browser-supported HLS stream. HLS playback depends on native browser support in this build. Screen capture and system/tab audio availability vary by browser, operating system, and device. Mobile browsers may not expose screen sharing. The current upload flow supports common MP4, WebM, MOV, Ogg, and audio formats, with an initial 50 MB bucket limit; larger uploads require a higher Supabase project limit and a resumable-upload workflow.
 
 Playback and chat synchronization currently use authenticated HTTP polling, not a low-latency realtime transport. The player periodically corrects drift; it is not frame-accurate synchronization. Private upload links are signed and expire, and the client refreshes them when media loading fails.
 
