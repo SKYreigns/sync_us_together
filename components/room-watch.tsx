@@ -129,7 +129,7 @@ export function RoomWatch({ roomId }: { roomId: string }) {
       const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
       if (!base) throw new Error('Supabase URL is missing from this deployment.');
       const uploadUrl = base.replace(/\/$/, '') + '/storage/v1/object/upload/sign/' + signed.bucket + '/' + signed.path.split('/').map(encodeURIComponent).join('/') + '?token=' + encodeURIComponent(signed.token);
-      const uploaded = await fetch(uploadUrl, { method: 'POST', headers: { 'Content-Type': file.type, 'x-upsert': 'false' }, body: file });
+      const uploaded = await fetch(uploadUrl, { method: 'PUT', headers: { 'Content-Type': file.type, 'x-upsert': 'false' }, body: file });
       if (!uploaded.ok) throw new Error('Storage upload failed. Check the private room-media bucket and retry.');
       await sendPlayback({ mediaPath: signed.path, kind: 'upload', title: file.name });
       await refresh();
