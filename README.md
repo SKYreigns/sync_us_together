@@ -53,7 +53,6 @@ See `.env.example`. The example contains placeholders, not working credentials. 
 - [ ] Chat and two-device testing
 - [ ] Supabase Realtime push presence (current presence uses five-second polling)
 - [ ] Durable API rate limiting and automated room expiry cleanup
-- [ ] Durable API rate limiting and automated room cleanup
 
 Do not deploy this foundation as a completed watch-together product. Room membership is enforced in Postgres, but this milestone is not a complete watch-together session. Presence is polled from the server; WebRTC, media sync, and two-device testing remain outstanding.
 
