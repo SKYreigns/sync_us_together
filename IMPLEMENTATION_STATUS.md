@@ -1,29 +1,40 @@
-# Implementation report — foundation stabilization
+# Implementation report — watch-together feature milestone
 
 Date: 2026-12-18
 
-## Implemented
+## Existing foundation
 
-- Next.js App Router application scaffold with strict TypeScript.
-- Responsive landing page and visual system.
-- Server-side Supabase room-creation API.
-- PostgreSQL migration for private room records and UUID generation.
-- Follow-up migration hardening the room-creation function to use invoker permissions.
-- Room route checks for an existing, unexpired room.
-- Room-scoped guest tokens are stored in HttpOnly cookies; only SHA-256 token hashes are stored in the database.
-- Postgres row locking serializes membership allocation and enforces a maximum of two active participants.
-- Guest presence is refreshed by heartbeat requests and displayed using five-second polling; disconnected seats expire after 90 seconds, and explicit leave releases a seat immediately.
-- Environment template and corrected setup instructions.
-- GitHub Actions quality workflow for install, typecheck, lint, and production build.
+- Next.js App Router application with strict TypeScript.
+- Supabase-backed private room creation and expiry checks.
+- HttpOnly room-scoped guest tokens; only SHA-256 token hashes are stored.
+- Database-serialized two-seat membership and heartbeat-based presence.
+- Authenticated server-mediated WebRTC signaling and peer-to-peer camera/microphone tracks.
+- Optional TURN relay configuration.
 
-## Not implemented
+## Added in this milestone (pending CI and real-device verification)
 
-WebRTC peer connection, camera/microphone transmission, TURN relay, synchronized media player, file upload, screen sharing, chat, durable rate limiting, and automatic room expiry cleanup are not included. Presence currently uses HTTP polling rather than Supabase Realtime push. No two-device or real-network test has been performed.
+- Shared playback state stored per room, with play/pause, seeking, playback-rate updates, polling, and drift correction.
+- Direct HTTP(S) media URLs and private uploaded media.
+- Signed Supabase Storage upload URLs and signed private playback URLs.
+- Room chat with authenticated message delivery.
+- Shared WebVTT subtitle URL.
+- Screen sharing by replacing the existing WebRTC video track; captured audio is mixed with the microphone when the browser exposes a display audio track.
+- Supabase migration 0006 for playback/chat tables and the private `room-media` bucket.
 
-## Required external setup
+## Known limitations / not yet verified
 
-- Supabase project and environment keys.
-- Apply migrations 0001, 0002, and 0003 in order to an existing project.
-- TURN provider/server for reliable WebRTC across NATs and restrictive networks.
-- Storage bucket and resumable upload policy in a later phase.
-- Deployment target and production environment variables.
+- Playback synchronization is periodic, not frame-accurate or realtime push.
+- HLS depends on native browser support; arbitrary webpage links and DRM-protected services are not supported.
+- Screen capture and system/tab audio support varies by browser and OS; mobile browser support is limited.
+- Uploads are limited by the configured 500 MB bucket cap and provider/network limits.
+- Chat and playback endpoints currently poll over HTTP; durable rate limiting and automated room-expiry cleanup are not included.
+- No CI result or cross-device test for this feature branch is available yet.
+- Production database migration 0006 must be applied before enabling these features on production.
+
+## Required rollout
+
+1. Review and merge the feature pull request only after CI passes.
+2. Apply `supabase/migrations/0006_watch_together_features.sql` in the production Supabase SQL Editor.
+3. Confirm the private `room-media` bucket exists.
+4. Deploy the merged main branch.
+5. Complete the two-device test plan in README, including different networks and screen-capture audio.
