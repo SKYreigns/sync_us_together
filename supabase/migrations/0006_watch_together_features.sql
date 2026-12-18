@@ -26,7 +26,7 @@ grant all on public.room_playback_state, public.room_chat_messages to service_ro
 
 -- Private bucket. Only server-side service_role routes may access room media.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('room-media', 'room-media', false, 524288000,
+values ('room-media', 'room-media', false, 52428800,
   array['video/mp4','video/webm','video/quicktime','video/ogg','audio/mpeg','audio/mp4','audio/ogg','audio/wav'])
 on conflict (id) do update set
   public = false,
