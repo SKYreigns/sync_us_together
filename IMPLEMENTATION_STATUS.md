@@ -12,7 +12,7 @@ Date: 2026-12-18
 - Room route checks for an existing, unexpired room.
 - Room-scoped guest tokens are stored in HttpOnly cookies; only SHA-256 token hashes are stored in the database.
 - Postgres row locking serializes membership allocation and enforces a maximum of two active participants.
-- Guest presence is refreshed by heartbeat requests and displayed using five-second polling; disconnected seats expire after 45 seconds, and explicit leave releases a seat immediately.
+- Guest presence is refreshed by heartbeat requests and displayed using five-second polling; disconnected seats expire after 90 seconds, and explicit leave releases a seat immediately.
 - Environment template and corrected setup instructions.
 - GitHub Actions quality workflow for install, typecheck, lint, and production build.
 
