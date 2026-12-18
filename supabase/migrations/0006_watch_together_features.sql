@@ -4,7 +4,7 @@ create table if not exists public.room_playback_state (
   media_path text,
   media_title text,
   media_kind text not null default 'url' check (media_kind in ('url','upload')),
-  current_time double precision not null default 0 check (current_time >= 0),
+  current_position_seconds double precision not null default 0 check (current_position_seconds >= 0),
   is_playing boolean not null default false,
   playback_rate double precision not null default 1 check (playback_rate between 0.5 and 2),
   updated_by_slot smallint check (updated_by_slot in (1,2)),
