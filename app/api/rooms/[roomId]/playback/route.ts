@@ -43,7 +43,7 @@ export async function POST(request: NextRequest, context: Context) {
       return NextResponse.json({ error: 'Invalid media path.' }, { status: 400 });
     } else if (body.kind === 'upload') {
       const parts = body.mediaPath.split('/');
-      const validName = parts.length === 2 && parts[0] === roomId && /^[0-9a-f-]{36}\\.[a-z0-9]{1,8}$/i.test(parts[1]);
+      const validName = parts.length === 2 && parts[0] === roomId && /^[0-9a-f-]{36}\.[a-z0-9]{1,8}$/i.test(parts[1]);
       if (!validName) return NextResponse.json({ error: 'Invalid room media path.' }, { status: 400 });
       update.media_path = body.mediaPath; update.media_kind = 'upload';
       update.media_title = typeof body.title === 'string' ? body.title.slice(0, 160) : 'Uploaded media';
