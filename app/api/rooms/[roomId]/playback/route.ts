@@ -19,7 +19,7 @@ export async function GET(request: NextRequest, context: Context) {
     if (signError) return NextResponse.json({ error: 'Could not create a private media link.' }, { status: 503 });
     mediaUrl = signed.signedUrl;
   }
-  return NextResponse.json({ state: { ...data, media_url: mediaUrl } });
+  return NextResponse.json({ state: { ...data, current_time: data.current_position_seconds, media_url: mediaUrl } });
 }
 
 export async function POST(request: NextRequest, context: Context) {
@@ -38,7 +38,7 @@ export async function POST(request: NextRequest, context: Context) {
   if (body.mediaPath !== undefined) {
     if (body.mediaPath === null) {
       update.media_path = null; update.media_title = null; update.media_kind = 'url';
-      update.current_time = 0; update.is_playing = false; update.subtitle_url = null;
+      update.current_position_seconds = 0; update.is_playing = false; update.subtitle_url = null;
     } else if (typeof body.mediaPath !== 'string') {
       return NextResponse.json({ error: 'Invalid media path.' }, { status: 400 });
     } else if (body.kind === 'upload') {
@@ -47,7 +47,7 @@ export async function POST(request: NextRequest, context: Context) {
       if (!validName) return NextResponse.json({ error: 'Invalid room media path.' }, { status: 400 });
       update.media_path = body.mediaPath; update.media_kind = 'upload';
       update.media_title = typeof body.title === 'string' ? body.title.slice(0, 160) : 'Uploaded media';
-      update.current_time = 0; update.is_playing = false; update.subtitle_url = null;
+      update.current_position_seconds = 0; update.is_playing = false; update.subtitle_url = null;
     } else {
       let url: URL;
       try { url = new URL(body.mediaPath); } catch { return NextResponse.json({ error: 'Enter a valid direct media URL.' }, { status: 400 }); }
@@ -55,7 +55,7 @@ export async function POST(request: NextRequest, context: Context) {
         return NextResponse.json({ error: 'Only public HTTP(S) media URLs are supported.' }, { status: 400 });
       update.media_path = url.toString(); update.media_kind = 'url';
       update.media_title = typeof body.title === 'string' ? body.title.slice(0, 160) : url.pathname.split('/').pop()?.slice(0, 160) || 'Shared media';
-      update.current_time = 0; update.is_playing = false; update.subtitle_url = null;
+      update.current_position_seconds = 0; update.is_playing = false; update.subtitle_url = null;
     }
   }
   if (body.subtitleUrl !== undefined) {
@@ -71,7 +71,7 @@ export async function POST(request: NextRequest, context: Context) {
   if (body.currentTime !== undefined) {
     if (!Number.isFinite(body.currentTime) || body.currentTime < 0 || body.currentTime > 60 * 60 * 24)
       return NextResponse.json({ error: 'Invalid playback position.' }, { status: 400 });
-    update.current_time = body.currentTime;
+    update.current_position_seconds = body.currentTime;
   }
   if (body.isPlaying !== undefined) {
     if (typeof body.isPlaying !== 'boolean') return NextResponse.json({ error: 'Invalid playback state.' }, { status: 400 });
