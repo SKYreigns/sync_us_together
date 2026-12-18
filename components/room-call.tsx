@@ -196,7 +196,7 @@ export function RoomCall({ roomId }: { roomId: string }) {
   useEffect(() => () => {
     peerRef.current?.close(); peerRef.current = null;
     screenStreamRef.current?.getTracks().forEach((track) => track.stop()); screenStreamRef.current = null;
-    void screenAudioContextRef.current?.close(); screenAudioContextRef.current = null; setSharingScreen(false);
+    void screenAudioContextRef.current?.close(); screenAudioContextRef.current = null;
     localStreamRef.current?.getTracks().forEach((track) => track.stop());
   }, []);
 
