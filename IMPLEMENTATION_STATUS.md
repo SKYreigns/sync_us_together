@@ -26,7 +26,7 @@ Date: 2026-12-18
 - Playback synchronization is periodic, not frame-accurate or realtime push.
 - HLS depends on native browser support; arbitrary webpage links and DRM-protected services are not supported.
 - Screen capture and system/tab audio support varies by browser and OS; mobile browser support is limited.
-- Uploads are limited by the configured 500 MB bucket cap and provider/network limits.
+- Uploads are limited by the configured 50 MB bucket cap and provider/network limits.
 - Chat and playback endpoints currently poll over HTTP; durable rate limiting and automated room-expiry cleanup are not included.
 - No CI result or cross-device test for this feature branch is available yet.
 - Production database migration 0006 must be applied before enabling these features on production.
