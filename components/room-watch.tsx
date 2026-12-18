@@ -3,7 +3,7 @@
 import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { MessageCircle, Play, Link2, Upload, Send, RefreshCw } from 'lucide-react';
 
-type Playback = { media_path: string | null; media_kind: 'url' | 'upload'; media_title: string | null; media_url: string | null; current_time: number; is_playing: boolean; playback_rate: number; updated_at: string };
+type Playback = { media_path: string | null; media_kind: 'url' | 'upload'; media_title: string | null; media_url: string | null; subtitle_url: string | null; current_time: number; is_playing: boolean; playback_rate: number; updated_at: string };
 type ChatMessage = { id: string; sender_slot: number; body: string; created_at: string };
 
 export function RoomWatch({ roomId }: { roomId: string }) {
@@ -13,6 +13,7 @@ export function RoomWatch({ roomId }: { roomId: string }) {
   const chatCursor = useRef(new Date(Date.now() - 60_000).toISOString());
   const [playback, setPlayback] = useState<Playback | null>(null);
   const [mediaUrl, setMediaUrl] = useState('');
+  const [subtitleUrl, setSubtitleUrl] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [chatText, setChatText] = useState('');
   const [busy, setBusy] = useState(false);
@@ -34,6 +35,7 @@ export function RoomWatch({ roomId }: { roomId: string }) {
     if (!response.ok) throw new Error(result?.error || 'Could not load shared playback.');
     const next = result?.state || null;
     setPlayback(next);
+    setSubtitleUrl(next?.subtitle_url || '');
     const video = videoRef.current;
     if (!video || !next?.media_url) return;
     const currentSrc = video.getAttribute('src') || '';
@@ -170,7 +172,7 @@ export function RoomWatch({ roomId }: { roomId: string }) {
           onPlay={() => void syncFromVideo(true)} onPause={() => void syncFromVideo(false)}
           onSeeked={() => void syncFromVideo(Boolean(videoRef.current && !videoRef.current.paused))}
           onRateChange={() => void syncFromVideo(Boolean(videoRef.current && !videoRef.current.paused))}
-          onTimeUpdate={() => void onTimeUpdate()} /> :
+          onTimeUpdate={() => void onTimeUpdate()}>{subtitleUrl && <track kind="subtitles" srcLang="en" label="Subtitles" src={subtitleUrl} default />}</video> :
           <div className="watch-empty"><Play size={30}/><b>Your shared screen starts here</b><span>Paste a direct media URL or upload a video/audio file.</span></div>}
       </div>
       <form className="watch-link-form" onSubmit={(event) => void loadUrl(event)}>
@@ -178,6 +180,10 @@ export function RoomWatch({ roomId }: { roomId: string }) {
         <button type="submit" disabled={busy || !mediaUrl.trim()}><Link2 size={13}/> LOAD LINK</button>
       </form>
       <label className="watch-upload"><Upload size={14}/>{busy ? 'PROCESSING…' : 'UPLOAD PRIVATE MEDIA'}<input type="file" accept="video/mp4,video/webm,video/quicktime,video/ogg,audio/mpeg,audio/mp4,audio/ogg,audio/wav" disabled={busy} onChange={(event) => { void uploadMedia(event.target.files?.[0]); event.currentTarget.value = ''; }}/><span>Up to 500 MB · stored privately in this room</span></label>
+      {playback?.media_url && <form className="watch-link-form" onSubmit={(event) => { event.preventDefault(); void sendPlayback({ subtitleUrl: subtitleUrl.trim() || null }).catch((cause) => setError(cause instanceof Error ? cause.message : "Could not set subtitles.")); }}>
+        <input aria-label="Subtitle WebVTT URL" value={subtitleUrl} onChange={(event) => setSubtitleUrl(event.target.value)} placeholder="Optional subtitle URL (.vtt)"/>
+        <button type="submit">SET SUBTITLES</button>
+      </form>}
       {playback?.media_title && <p className="watch-current">NOW SHARED: {playback.media_title}</p>}
       {error && <p className="inline-error" role="alert">{error}</p>}
       <div className="watch-chat">
