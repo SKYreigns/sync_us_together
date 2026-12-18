@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { createClient } from '@supabase/supabase-js';
-import { ArrowLeft, Copy, LockKeyhole, Radio, Users } from 'lucide-react';
+import { ArrowLeft, LockKeyhole, Radio, Users } from 'lucide-react';
+import { RoomPresence } from '@/components/room-presence';
 import { roomIdSchema } from '@/lib/room/validation';
 
 type RoomLookup =
@@ -39,7 +40,7 @@ export default async function RoomPage({ params }: { params: Promise<{ roomId: s
     unconfigured: 'Add the Supabase server environment variables to enable room lookup.',
     unavailable: 'The room service could not be reached. Please try again shortly.',
     missing: 'This invitation does not exist or has expired. Ask the room creator for a new link.',
-    found: 'The room record exists. Live presence and watch controls are not enabled yet.',
+    found: 'Your private room is connected. Invite one person to join; only two guest seats are available.',
   }[room.kind];
 
   return <main className="room-shell">
@@ -52,10 +53,10 @@ export default async function RoomPage({ params }: { params: Promise<{ roomId: s
       <p className="eyebrow">YOUR PRIVATE CINEMA</p>
       <h1>{room.kind === 'found' ? <>Your room is<br/><em>waiting for you.</em></> : <>This room<br/><em>isn’t available.</em></>}</h1>
       <p className="room-description">{message}</p>
-      {room.kind === 'found' && <div className="invite-box"><span>{roomId}</span><button disabled title="Invitation copy will be enabled with session activation"><Copy size={15}/> COPY</button></div>}
+      {room.kind === 'found' && <RoomPresence roomId={roomId} />}
       <div className="room-status"><span className="status-pulse"/> {room.kind === 'found' ? 'Room record verified' : 'Room not connected'}</div>
       <div className="room-divider"/>
-      <div className="setup-warning"><Radio size={16}/><span><b>{room.kind === 'found' ? 'Watch-room features are still in development' : 'Room verification failed'}</b><br/>{room.kind === 'found' ? 'Camera, microphone, synchronized playback, and screen sharing are not active in this build.' : 'Check the invitation and Supabase configuration, then try again.'}</span></div>
+      <div className="setup-warning"><Radio size={16}/><span><b>{room.kind === 'found' ? 'Room membership is active' : 'Room verification failed'}</b><br/>{room.kind === 'found' ? 'This milestone enables guest identity and presence only. Camera, microphone, synchronized playback, and screen sharing are still in development.' : 'Check the invitation and Supabase configuration, then try again.'}</span></div>
       <Link className="back-link" href="/"><ArrowLeft size={14}/> Back to home</Link>
     </section>
   </main>;
