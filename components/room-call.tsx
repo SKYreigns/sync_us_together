@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Camera, CameraOff, Mic, MicOff, PhoneOff, RefreshCw, Video } from 'lucide-react';
+import { Camera, CameraOff, Mic, MicOff, PhoneOff, RefreshCw, Video, MonitorUp } from 'lucide-react';
 
 type Signal = { id: string; type: 'offer' | 'answer' | 'candidate'; payload: RTCSessionDescriptionInit | RTCIceCandidateInit; createdAt: string };
 type Device = { deviceId: string; label: string };
@@ -19,6 +19,9 @@ export function RoomCall({ roomId }: { roomId: string }) {
   const [cameraId, setCameraId] = useState('');
   const [microphoneId, setMicrophoneId] = useState('');
   const [turnConfigured, setTurnConfigured] = useState(false);
+  const [sharingScreen, setSharingScreen] = useState(false);
+  const screenStreamRef = useRef<MediaStream | null>(null);
+  const screenAudioContextRef = useRef<AudioContext | null>(null);
   const localVideoRef = useRef<HTMLVideoElement>(null);
   const remoteVideoRef = useRef<HTMLVideoElement>(null);
   const localStreamRef = useRef<MediaStream | null>(null);
@@ -192,9 +195,57 @@ export function RoomCall({ roomId }: { roomId: string }) {
 
   useEffect(() => () => {
     peerRef.current?.close(); peerRef.current = null;
+    screenStreamRef.current?.getTracks().forEach((track) => track.stop()); screenStreamRef.current = null;
+    void screenAudioContextRef.current?.close(); screenAudioContextRef.current = null; setSharingScreen(false);
     localStreamRef.current?.getTracks().forEach((track) => track.stop());
   }, []);
 
+  async function stopScreenShare() {
+    const peer = peerRef.current;
+    const cameraTrack = localStreamRef.current?.getVideoTracks()[0];
+    const microphoneTrack = localStreamRef.current?.getAudioTracks()[0];
+    try {
+      const videoSender = peer?.getSenders().find((sender) => sender.track?.kind === 'video');
+      if (videoSender && cameraTrack) await videoSender.replaceTrack(cameraTrack);
+      const audioSender = peer?.getSenders().find((sender) => sender.track?.kind === 'audio');
+      if (audioSender && microphoneTrack) await audioSender.replaceTrack(microphoneTrack);
+    } finally {
+      screenStreamRef.current?.getTracks().forEach((track) => track.stop());
+      screenStreamRef.current = null;
+      await screenAudioContextRef.current?.close().catch(() => undefined);
+      screenAudioContextRef.current = null;
+      setSharingScreen(false);
+    }
+  }
+
+  async function shareScreen() {
+    if (!navigator.mediaDevices?.getDisplayMedia) { setError('Screen sharing is not supported by this browser. Try a supported desktop browser.'); return; }
+    try {
+      const display = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 24, max: 30 } }, audio: true });
+      const peer = peerRef.current;
+      if (!peer) throw new Error('Start the private call before sharing your screen.');
+      const videoTrack = display.getVideoTracks()[0];
+      const videoSender = peer.getSenders().find((sender) => sender.track?.kind === 'video');
+      if (!videoTrack || !videoSender) throw new Error('The call video track is not ready for screen sharing.');
+      screenStreamRef.current = display;
+      await videoSender.replaceTrack(videoTrack);
+      const displayAudio = display.getAudioTracks()[0];
+      const microphone = localStreamRef.current?.getAudioTracks()[0];
+      const audioSender = peer.getSenders().find((sender) => sender.track?.kind === 'audio');
+      if (displayAudio && microphone && audioSender) {
+        const context = new AudioContext(); screenAudioContextRef.current = context;
+        const destination = context.createMediaStreamDestination();
+        context.createMediaStreamSource(new MediaStream([microphone])).connect(destination);
+        context.createMediaStreamSource(new MediaStream([displayAudio])).connect(destination);
+        await audioSender.replaceTrack(destination.stream.getAudioTracks()[0]);
+      }
+      setSharingScreen(true); setError('');
+      videoTrack.addEventListener('ended', () => { void stopScreenShare(); }, { once: true });
+    } catch (cause) {
+      screenStreamRef.current?.getTracks().forEach((track) => track.stop()); screenStreamRef.current = null;
+      setError(cause instanceof Error ? cause.message : 'Could not share this screen.');
+    }
+  }
   function toggleMic() {
     const next = !micOn; localStreamRef.current?.getAudioTracks().forEach((track) => { track.enabled = next; }); setMicOn(next);
   }
@@ -236,6 +287,7 @@ export function RoomCall({ roomId }: { roomId: string }) {
         {!localStream ? <button type="button" onClick={() => void startMedia()}><Camera size={14}/> ENABLE CAMERA & MIC</button> : <>
           <button type="button" onClick={toggleMic}>{micOn ? <Mic size={14}/> : <MicOff size={14}/>} {micOn ? 'MUTE' : 'UNMUTE'}</button>
           <button type="button" onClick={toggleCamera}>{cameraOn ? <Camera size={14}/> : <CameraOff size={14}/>} {cameraOn ? 'CAMERA OFF' : 'CAMERA ON'}</button>
+          <button type="button" onClick={() => void (sharingScreen ? stopScreenShare() : shareScreen())}><MonitorUp size={14}/> {sharingScreen ? "STOP SHARING" : "SHARE SCREEN"}</button>
           <button type="button" className="end-call" onClick={endCall}><PhoneOff size={14}/> END CALL</button>
         </>}
       </div>
