@@ -48,10 +48,10 @@ begin
     raise exception 'room_unavailable';
   end if;
 
-  -- A participant is considered disconnected after 45 seconds without a heartbeat.
+  -- A participant is considered disconnected after 90 seconds without a heartbeat.
   delete from public.room_participants
    where room_id = p_room_id
-     and ((left_at is null and last_seen_at < now() - interval '45 seconds')
+     and ((left_at is null and last_seen_at < now() - interval '90 seconds')
        or (left_at is not null and left_at < now() - interval '5 minutes'));
 
   select slot into v_slot
@@ -84,7 +84,7 @@ begin
      set status = case
        when (select count(*) from public.room_participants
               where room_id = p_room_id and left_at is null
-                and last_seen_at >= now() - interval '45 seconds') >= 2
+                and last_seen_at >= now() - interval '90 seconds') >= 2
        then 'active' else 'waiting' end,
          last_active_at = now()
    where id = p_room_id;
@@ -110,7 +110,11 @@ begin
    where room_id = p_room_id
      and token_hash = p_token_hash
      and left_at is null
-     and last_seen_at >= now() - interval '45 seconds';
+     and last_seen_at >= now() - interval '90 seconds'
+     and exists (
+       select 1 from public.rooms r
+        where r.id = p_room_id and r.expires_at > now() and r.status <> 'ended'
+     );
   get diagnostics v_updated = row_count;
 
   if v_updated > 0 then
@@ -141,7 +145,7 @@ begin
      set status = case
        when (select count(*) from public.room_participants
               where room_id = p_room_id and left_at is null
-                and last_seen_at >= now() - interval '45 seconds') >= 2
+                and last_seen_at >= now() - interval '90 seconds') >= 2
        then 'active' else 'waiting' end,
          last_active_at = now()
    where id = p_room_id and status <> 'ended';
@@ -161,9 +165,11 @@ set search_path = public, pg_temp
 as $$
 begin
   if not exists (
-    select 1 from public.room_participants
-     where room_id = p_room_id and token_hash = p_token_hash
-       and left_at is null and last_seen_at >= now() - interval '45 seconds'
+    select 1 from public.room_participants p
+    join public.rooms r on r.id = p.room_id
+     where p.room_id = p_room_id and p.token_hash = p_token_hash
+       and p.left_at is null and p.last_seen_at >= now() - interval '90 seconds'
+       and r.expires_at > now() and r.status <> 'ended'
   ) then
     raise exception 'not_a_room_member';
   end if;
@@ -172,13 +178,13 @@ begin
      set status = case
        when (select count(*) from public.room_participants
               where room_id = p_room_id and left_at is null
-                and last_seen_at >= now() - interval '45 seconds') >= 2
+                and last_seen_at >= now() - interval '90 seconds') >= 2
        then 'active' else 'waiting' end
    where id = p_room_id and expires_at > now() and status <> 'ended';
 
   return query
     select p.slot, p.display_name,
-           (p.left_at is null and p.last_seen_at >= now() - interval '45 seconds') as is_online,
+           (p.left_at is null and p.last_seen_at >= now() - interval '90 seconds') as is_online,
            p.last_seen_at
       from public.room_participants p
      where p.room_id = p_room_id and p.left_at is null
