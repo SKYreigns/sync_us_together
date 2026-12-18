@@ -58,6 +58,11 @@ export function RoomPresence({ roomId }: { roomId: string }) {
             body: JSON.stringify({ action: 'heartbeat' }),
           });
           if (!response.ok) throw new Error('Your seat could not be renewed. Refresh to reconnect.');
+          const result = await response.json() as { slot?: number; rejoined?: boolean };
+          if (result.rejoined && result.slot) {
+            setSelfSlot(result.slot);
+            await refresh();
+          }
         } catch (cause) {
           if (active) setError(cause instanceof Error ? cause.message : 'Connection heartbeat failed.');
         }
@@ -67,3 +72,66 @@ export function RoomPresence({ roomId }: { roomId: string }) {
     }).finally(() => {
       if (active) setLoading(false);
     });
+
+    return () => {
+      active = false;
+      if (presenceTimer) clearInterval(presenceTimer);
+      if (heartbeatTimer) clearInterval(heartbeatTimer);
+    };
+  }, [roomId, refresh]);
+
+  async function copyInvite() {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      setError('Clipboard access is unavailable in this browser.');
+    }
+  }
+
+  async function leaveRoom() {
+    try {
+      const response = await fetch('/api/rooms/' + roomId, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'leave' }),
+      });
+      if (!response.ok) throw new Error('Could not leave the room.');
+      window.location.assign('/');
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Could not leave the room.');
+    }
+  }
+
+  return (
+    <div className="presence-panel">
+      <div className="presence-heading">
+        <div><Users size={16}/><span>ROOM MEMBERS</span></div>
+        <span className="presence-count">{participants.filter((person) => person.isOnline).length}/2 ONLINE</span>
+      </div>
+      <div className="participant-list">
+        {[1, 2].map((slot) => {
+          const participant = participants.find((person) => person.slot === slot);
+          return (
+            <div className="participant-row" key={slot}>
+              <span className={'participant-indicator ' + (participant?.isOnline ? 'is-online' : '')} />
+              <span className="participant-name">
+                {participant ? (slot === selfSlot ? 'You' : participant.displayName) : 'Waiting for ' + (slot === 1 ? 'host' : 'your person')}
+              </span>
+              <span className="participant-state">{participant?.isOnline ? (slot === selfSlot ? 'YOU' : 'CONNECTED') : 'WAITING'}</span>
+            </div>
+          );
+        })}
+      </div>
+      <div className="presence-footer">
+        <span>{loading ? <><LoaderCircle className="spin" size={13}/> CONNECTING</> : error ? 'CONNECTION ISSUE' : 'PRESENCE UPDATES AUTOMATICALLY'}</span>
+        <div className="presence-actions">
+          <button type="button" onClick={copyInvite}>{copied ? <Check size={13}/> : <Copy size={13}/>} {copied ? 'COPIED' : 'COPY INVITE'}</button>
+          <button type="button" className="leave-room-button" onClick={leaveRoom}>LEAVE ROOM</button>
+        </div>
+      </div>
+      {error && <p className="inline-error" role="alert">{error}</p>}
+    </div>
+  );
+}
