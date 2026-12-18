@@ -30,6 +30,27 @@ export function RoomPresence({ roomId }: { roomId: string }) {
     let presenceTimer: ReturnType<typeof setInterval> | undefined;
     let heartbeatTimer: ReturnType<typeof setInterval> | undefined;
 
+    const sendHeartbeat = async () => {
+      try {
+        const response = await fetch('/api/rooms/' + roomId, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'heartbeat' }),
+        });
+        const result = await response.json().catch(() => null) as { slot?: number; rejoined?: boolean; error?: string } | null;
+        if (!response.ok) throw new Error(result?.error || 'Your seat could not be renewed. Refresh to reconnect.');
+        if (result?.rejoined && result.slot) setSelfSlot(result.slot);
+        if (active) await refresh();
+      } catch (cause) {
+        if (active) setError(cause instanceof Error ? cause.message : 'Connection heartbeat failed.');
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') void sendHeartbeat();
+    };
+    const handleFocus = () => void sendHeartbeat();
+
     if (!joinPromiseRef.current) {
       joinPromiseRef.current = (async () => {
         const joined = await fetch('/api/rooms/' + roomId, {
@@ -46,27 +67,20 @@ export function RoomPresence({ roomId }: { roomId: string }) {
       if (!active) return;
       await refresh();
       if (!active) return;
+
+      // Mobile browsers may suspend interval timers while a tab is in the background.
+      // Renew the seat immediately when the user returns, before relying on the next timer.
+      document.addEventListener('visibilitychange', handleVisibilityChange);
+      window.addEventListener('focus', handleFocus);
+
       presenceTimer = setInterval(() => {
         void refresh().catch((cause: unknown) => {
           if (active) setError(cause instanceof Error ? cause.message : 'Presence update failed.');
         });
       }, 5000);
-      heartbeatTimer = setInterval(async () => {
-        try {
-          const response = await fetch('/api/rooms/' + roomId, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ action: 'heartbeat' }),
-          });
-          const result = await response.json().catch(() => null) as { slot?: number; rejoined?: boolean; error?: string } | null;
-          if (!response.ok) throw new Error(result?.error || 'Your seat could not be renewed. Refresh to reconnect.');
-          if (result?.rejoined && result.slot) {
-            setSelfSlot(result.slot);
-            await refresh();
-          }
-        } catch (cause) {
-          if (active) setError(cause instanceof Error ? cause.message : 'Connection heartbeat failed.');
-        }
+
+      heartbeatTimer = setInterval(() => {
+        void sendHeartbeat();
       }, 20000);
     }).catch((cause: unknown) => {
       joinPromiseRef.current = null;
@@ -77,6 +91,8 @@ export function RoomPresence({ roomId }: { roomId: string }) {
 
     return () => {
       active = false;
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('focus', handleFocus);
       if (presenceTimer) clearInterval(presenceTimer);
       if (heartbeatTimer) clearInterval(heartbeatTimer);
     };
