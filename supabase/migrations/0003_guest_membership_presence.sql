@@ -105,6 +105,14 @@ as $$
 declare
   v_updated integer;
 begin
+  -- Use the same room-first lock order as join/leave to avoid deadlocks.
+  perform 1 from public.rooms
+   where id = p_room_id and expires_at > now() and status <> 'ended'
+   for update;
+  if not found then
+    return false;
+  end if;
+
   update public.room_participants
      set last_seen_at = now()
    where room_id = p_room_id
@@ -137,6 +145,12 @@ as $$
 declare
   v_updated integer;
 begin
+  -- Keep the lock order consistent with join and heartbeat.
+  perform 1 from public.rooms where id = p_room_id for update;
+  if not found then
+    return false;
+  end if;
+
   delete from public.room_participants
    where room_id = p_room_id and token_hash = p_token_hash;
   get diagnostics v_updated = row_count;
