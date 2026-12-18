@@ -42,7 +42,8 @@ export function RoomWatch({ roomId }: { roomId: string }) {
       setSubtitleUrl(next?.subtitle_url || '');
     }
     const video = videoRef.current;
-    if (!video || !next?.media_url) return;
+    if (!next?.media_url) { activeMediaPath.current = null; return; }
+    if (!video) return;
     if (activeMediaPath.current !== next.media_path) {
       activeMediaPath.current = next.media_path;
       applyingRemote.current = true;
