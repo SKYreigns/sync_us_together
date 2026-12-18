@@ -33,3 +33,5 @@ on conflict (id) do update set
   file_size_limit = 524288000,
   allowed_mime_types = excluded.allowed_mime_types;
 drop policy if exists "No direct room media access" on storage.objects;
+
+alter table public.room_playback_state add column if not exists subtitle_url text;
