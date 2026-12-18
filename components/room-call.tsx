@@ -14,7 +14,6 @@ export function RoomCall({ roomId }: { roomId: string }) {
   const [error, setError] = useState('');
   const [micOn, setMicOn] = useState(true);
   const [cameraOn, setCameraOn] = useState(true);
-  const [selfSlot, setSelfSlot] = useState<1 | 2 | null>(null);
   const [remoteOnline, setRemoteOnline] = useState(false);
   const [devices, setDevices] = useState<{ cameras: Device[]; microphones: Device[] }>({ cameras: [], microphones: [] });
   const [cameraId, setCameraId] = useState('');
@@ -150,7 +149,7 @@ export function RoomCall({ roomId }: { roomId: string }) {
       const presenceResponse = await fetch('/api/rooms/' + roomId, { cache: 'no-store' });
       const presence = await presenceResponse.json().catch(() => null) as { selfSlot?: 1 | 2; participants?: { slot: number; isOnline: boolean }[]; error?: string } | null;
       if (!presenceResponse.ok || !presence?.selfSlot) throw new Error(presence?.error || 'Room membership could not be verified.');
-      selfSlotRef.current = presence.selfSlot; setSelfSlot(presence.selfSlot);
+      selfSlotRef.current = presence.selfSlot;
       const online = Boolean(presence.participants?.some((person) => person.slot !== presence.selfSlot && person.isOnline));
       remoteOnlineRef.current = online; setRemoteOnline(online);
       const response = await fetch('/api/rooms/' + roomId + '/rtc?since=' + encodeURIComponent(cursorRef.current), { cache: 'no-store' });
