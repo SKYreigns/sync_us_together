@@ -31,7 +31,7 @@ export async function POST(request: NextRequest, context: Context) {
   if ('error' in auth) return NextResponse.json({ error: auth.error }, { status: auth.status });
   const body = await request.json().catch(() => null) as {
     mediaPath?: string | null; title?: string; kind?: 'url' | 'upload';
-    currentTime?: number; isPlaying?: boolean; playbackRate?: number;
+    currentTime?: number; isPlaying?: boolean; playbackRate?: number; subtitleUrl?: string | null;
   } | null;
   if (!body) return NextResponse.json({ error: 'Invalid playback update.' }, { status: 400 });
   const update: Record<string, unknown> = { updated_by_slot: auth.slot, updated_at: new Date().toISOString() };
@@ -52,6 +52,15 @@ export async function POST(request: NextRequest, context: Context) {
       update.media_path = url.toString(); update.media_kind = 'url';
       update.media_title = typeof body.title === 'string' ? body.title.slice(0, 160) : url.pathname.split('/').pop()?.slice(0, 160) || 'Shared media';
       update.current_time = 0; update.is_playing = false;
+    }
+  }
+  if (body.subtitleUrl !== undefined) {
+    if (body.subtitleUrl === null || body.subtitleUrl.trim() === '') update.subtitle_url = null;
+    else {
+      let subtitle: URL;
+      try { subtitle = new URL(body.subtitleUrl); } catch { return NextResponse.json({ error: 'Enter a valid subtitle URL.' }, { status: 400 }); }
+      if (!['http:', 'https:'].includes(subtitle.protocol)) return NextResponse.json({ error: 'Only HTTP(S) subtitle URLs are supported.' }, { status: 400 });
+      update.subtitle_url = subtitle.toString();
     }
   }
   if (body.currentTime !== undefined) {
