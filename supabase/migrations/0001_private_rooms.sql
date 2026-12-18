@@ -19,7 +19,7 @@ grant all on public.rooms to service_role;
 create or replace function public.create_private_room()
 returns uuid
 language plpgsql
-security definer
+security invoker
 set search_path = public, extensions
 as $$
 declare new_room_id uuid;
