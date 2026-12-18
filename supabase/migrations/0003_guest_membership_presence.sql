@@ -133,9 +133,8 @@ as $$
 declare
   v_updated integer;
 begin
-  update public.room_participants
-     set left_at = now()
-   where room_id = p_room_id and token_hash = p_token_hash and left_at is null;
+  delete from public.room_participants
+   where room_id = p_room_id and token_hash = p_token_hash;
   get diagnostics v_updated = row_count;
 
   update public.rooms
@@ -168,6 +167,14 @@ begin
   ) then
     raise exception 'not_a_room_member';
   end if;
+
+  update public.rooms
+     set status = case
+       when (select count(*) from public.room_participants
+              where room_id = p_room_id and left_at is null
+                and last_seen_at >= now() - interval '45 seconds') >= 2
+       then 'active' else 'waiting' end
+   where id = p_room_id and expires_at > now() and status <> 'ended';
 
   return query
     select p.slot, p.display_name,
