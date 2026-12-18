@@ -3,7 +3,7 @@
 import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { MessageCircle, Play, Link2, Upload, Send, RefreshCw } from 'lucide-react';
 
-type Playback = { media_path: string | null; media_kind: 'url' | 'upload'; media_title: string | null; media_url: string | null; subtitle_url: string | null; current_time: number; is_playing: boolean; playback_rate: number; updated_at: string };
+type Playback = { media_path: string | null; media_kind: 'url' | 'upload'; media_title: string | null; media_url: string | null; subtitle_url: string | null; current_time: number; is_playing: boolean; playback_rate: number; updated_by_slot: number | null; updated_at: string };
 type ChatMessage = { id: string; sender_slot: number; body: string; created_at: string };
 
 export function RoomWatch({ roomId }: { roomId: string }) {
@@ -59,22 +59,33 @@ export function RoomWatch({ roomId }: { roomId: string }) {
       };
       video.addEventListener('loadedmetadata', onReady, { once: true });
     } else if (video.readyState >= 1) {
-      const drift = Math.abs(video.currentTime - next.current_time);
-      if (drift > 1.25) {
-        applyingRemote.current = true;
-        video.currentTime = Math.max(0, next.current_time);
-        window.setTimeout(() => { applyingRemote.current = false; }, 200);
-      }
-      if (video.playbackRate !== next.playback_rate) video.playbackRate = next.playback_rate;
-      if (next.is_playing && video.paused && !applyingRemote.current) {
-        applyingRemote.current = true;
-        void video.play().catch(() => undefined).finally(() => { window.setTimeout(() => { applyingRemote.current = false; }, 250); });
-      } else if (!next.is_playing && !video.paused && !applyingRemote.current) {
-        applyingRemote.current = true; video.pause();
-        window.setTimeout(() => { applyingRemote.current = false; }, 200);
+      // The participant who last controlled playback is the sync publisher.
+      // Never let both clients publish competing time updates.
+      const isPublisher = next.updated_by_slot === selfSlot;
+      const elapsed = next.is_playing
+        ? Math.max(0, (Date.now() - Date.parse(next.updated_at)) / 1000)
+        : 0;
+      const expectedTime = Math.max(0, next.current_time + elapsed * (next.playback_rate || 1));
+
+      if (!isPublisher) {
+        const drift = Math.abs(video.currentTime - expectedTime);
+        // Compare against the projected position, not the stale DB snapshot.
+        if (drift > 2) {
+          applyingRemote.current = true;
+          video.currentTime = expectedTime;
+          window.setTimeout(() => { applyingRemote.current = false; }, 300);
+        }
+        if (video.playbackRate !== next.playback_rate) video.playbackRate = next.playback_rate;
+        if (next.is_playing && video.paused && !applyingRemote.current) {
+          applyingRemote.current = true;
+          void video.play().catch(() => undefined).finally(() => { window.setTimeout(() => { applyingRemote.current = false; }, 300); });
+        } else if (!next.is_playing && !video.paused && !applyingRemote.current) {
+          applyingRemote.current = true; video.pause();
+          window.setTimeout(() => { applyingRemote.current = false; }, 300);
+        }
       }
     }
-  }, [roomId]);
+  }, [roomId, selfSlot]);
 
   const refreshChat = useCallback(async () => {
     const response = await fetch('/api/rooms/' + roomId + '/chat?since=' + encodeURIComponent(chatCursor.current), { cache: 'no-store' });
@@ -142,16 +153,20 @@ export function RoomWatch({ roomId }: { roomId: string }) {
     if (!video || applyingRemote.current || !playback?.media_url) return;
     try {
       await sendPlayback({ currentTime: video.currentTime, isPlaying, playbackRate: video.playbackRate });
+      setPlayback((previous) => previous ? { ...previous, current_time: video.currentTime, is_playing: isPlaying, playback_rate: video.playbackRate, updated_by_slot: selfSlot, updated_at: new Date().toISOString() } : previous);
       lastSyncAt.current = Date.now();
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Playback sync failed.'); }
   }
 
   async function onTimeUpdate() {
     const video = videoRef.current;
-    if (!video || applyingRemote.current || Date.now() - lastSyncAt.current < 3000) return;
+    // Only the participant who last took control publishes periodic position updates.
+    if (!video || applyingRemote.current || playback?.updated_by_slot !== selfSlot || Date.now() - lastSyncAt.current < 3000) return;
     lastSyncAt.current = Date.now();
-    try { await sendPlayback({ currentTime: video.currentTime, isPlaying: !video.paused, playbackRate: video.playbackRate }); }
-    catch (cause) { setError(cause instanceof Error ? cause.message : 'Playback sync failed.'); }
+    try {
+      await sendPlayback({ currentTime: video.currentTime, isPlaying: !video.paused, playbackRate: video.playbackRate });
+      setPlayback((previous) => previous ? { ...previous, current_time: video.currentTime, is_playing: !video.paused, playback_rate: video.playbackRate, updated_by_slot: selfSlot, updated_at: new Date().toISOString() } : previous);
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Playback sync failed.'); }
   }
 
   async function sendChat(event: FormEvent) {
