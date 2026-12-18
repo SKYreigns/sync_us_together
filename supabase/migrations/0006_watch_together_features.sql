@@ -30,8 +30,7 @@ values ('room-media', 'room-media', false, 52428800,
   array['video/mp4','video/webm','video/quicktime','video/ogg','audio/mpeg','audio/mp4','audio/ogg','audio/wav'])
 on conflict (id) do update set
   public = false,
-  file_size_limit = 524288000,
+  file_size_limit = 52428800,
   allowed_mime_types = excluded.allowed_mime_types;
-drop policy if exists "No direct room media access" on storage.objects;
 
 alter table public.room_playback_state add column if not exists subtitle_url text;
