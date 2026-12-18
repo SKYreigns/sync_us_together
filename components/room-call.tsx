@@ -222,12 +222,12 @@ export function RoomCall({ roomId }: { roomId: string }) {
     if (!navigator.mediaDevices?.getDisplayMedia) { setError('Screen sharing is not supported by this browser. Try a supported desktop browser.'); return; }
     try {
       const display = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 24, max: 30 } }, audio: true });
+      screenStreamRef.current = display;
       const peer = peerRef.current;
       if (!peer) throw new Error('Start the private call before sharing your screen.');
       const videoTrack = display.getVideoTracks()[0];
       const videoSender = peer.getSenders().find((sender) => sender.track?.kind === 'video');
       if (!videoTrack || !videoSender) throw new Error('The call video track is not ready for screen sharing.');
-      screenStreamRef.current = display;
       await videoSender.replaceTrack(videoTrack);
       const displayAudio = display.getAudioTracks()[0];
       const microphone = localStreamRef.current?.getAudioTracks()[0];
@@ -260,6 +260,8 @@ export function RoomCall({ roomId }: { roomId: string }) {
   }
   function endCall() {
     peerRef.current?.close(); peerRef.current = null;
+    screenStreamRef.current?.getTracks().forEach((track) => track.stop()); screenStreamRef.current = null;
+    void screenAudioContextRef.current?.close(); screenAudioContextRef.current = null; setSharingScreen(false);
     localStreamRef.current?.getTracks().forEach((track) => track.stop());
     localStreamRef.current = null; setLocalStream(null); setRemoteStream(null);
     setStatus('Call ended on this device. Start camera to reconnect.');
