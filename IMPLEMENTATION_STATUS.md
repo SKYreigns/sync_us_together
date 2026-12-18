@@ -1,20 +1,26 @@
-# Implementation report — foundation milestone
+# Implementation report — foundation stabilization
 
 Date: 2026-12-18
 
-## Implemented in this milestone
-- Next.js 15 App Router application scaffold with strict TypeScript.
-- Original dark cinematic landing page and responsive layout.
-- Create-room request boundary and server-side Supabase RPC integration.
+## Implemented
+
+- Next.js App Router application scaffold with strict TypeScript.
+- Responsive landing page and visual system.
+- Server-side Supabase room-creation API.
 - PostgreSQL migration for private room records and UUID generation.
-- Room invitation route and input validation.
-- Environment template and setup documentation.
+- Follow-up migration hardening the room-creation function to use invoker permissions.
+- Room route now checks for an existing, unexpired room instead of treating any UUID as a ready room.
+- Environment template and corrected setup instructions.
+- GitHub Actions quality workflow for install, typecheck, lint, and production build.
 
-## Not yet implemented or verified
-No WebRTC peer connection, microphone/camera transmission, TURN relay, synchronized media player, file upload, screen sharing, chat, or reconnect logic is included in this milestone. No two-device or real-network test has been performed. The project has not been built or deployed in this environment.
+## Not implemented
 
-## External infrastructure needed
+No guest identity, room membership, enforced two-person capacity, WebRTC peer connection, camera/microphone transmission, TURN relay, synchronized media player, file upload, screen sharing, chat, reconnect logic, durable rate limiting, or automatic expiry cleanup is included. No two-device or real-network test has been performed.
+
+## Required external setup
+
 - Supabase project and environment keys.
+- Apply both SQL migrations in order to an existing project.
 - TURN provider/server for reliable WebRTC across NATs and restrictive networks.
 - Storage bucket and resumable upload policy in a later phase.
-- A deployment target such as Vercel.
+- Deployment target and production environment variables.
