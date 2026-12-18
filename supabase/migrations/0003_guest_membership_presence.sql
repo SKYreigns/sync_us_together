@@ -60,16 +60,16 @@ begin
 
   if found then
     update public.room_participants
-       set last_seen_at = now(), left_at = null, display_name = v_name
+       set last_seen_at = now(), left_at = null
      where room_id = p_room_id and token_hash = p_token_hash;
   else
-    select candidate::smallint into v_slot
-      from generate_series(1, 2) as candidate
+    select slots.slot_candidate::smallint into v_slot
+      from generate_series(1, 2) as slots(slot_candidate)
      where not exists (
        select 1 from public.room_participants p
-        where p.room_id = p_room_id and p.slot = candidate
+        where p.room_id = p_room_id and p.slot = slots.slot_candidate
      )
-     order by candidate
+     order by slots.slot_candidate
      limit 1;
 
     if v_slot is null then
