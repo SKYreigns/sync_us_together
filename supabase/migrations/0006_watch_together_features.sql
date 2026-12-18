@@ -10,6 +10,24 @@ create table if not exists public.room_playback_state (
   updated_by_slot smallint check (updated_by_slot in (1,2)),
   updated_at timestamptz not null default now()
 );
+-- Upgrade safely if an earlier attempt created the old column before failing.
+do $
+begin
+  if exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public'
+      and table_name = 'room_playback_state'
+      and column_name = 'current_time'
+  ) and not exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public'
+      and table_name = 'room_playback_state'
+      and column_name = 'current_position_seconds'
+  ) then
+    alter table public.room_playback_state rename column current_time to current_position_seconds;
+  end if;
+end $;
+
 create table if not exists public.room_chat_messages (
   id uuid primary key default gen_random_uuid(),
   room_id uuid not null references public.rooms(id) on delete cascade,
