@@ -11,7 +11,7 @@ create table if not exists public.room_playback_state (
   updated_at timestamptz not null default now()
 );
 -- Upgrade safely if an earlier attempt created the old column before failing.
-do $
+do $$
 begin
   if exists (
     select 1 from information_schema.columns
@@ -26,7 +26,7 @@ begin
   ) then
     alter table public.room_playback_state rename column current_time to current_position_seconds;
   end if;
-end $;
+end $$;
 
 create table if not exists public.room_chat_messages (
   id uuid primary key default gen_random_uuid(),
