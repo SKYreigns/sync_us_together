@@ -33,9 +33,21 @@ export async function GET(request: NextRequest, context: RouteContext) {
   const supabase = createAdminClient();
   if (!supabase) return NextResponse.json({ error: 'Room service is not configured.' }, { status: 503 });
 
+  const tokenHash = hashGuestToken(token);
+  const { data: membership, error: membershipError } = await supabase
+    .from('room_participants')
+    .select('slot')
+    .eq('room_id', roomId)
+    .eq('token_hash', tokenHash)
+    .is('left_at', null)
+    .maybeSingle();
+  if (membershipError || !membership) {
+    return NextResponse.json({ error: 'Your room membership is no longer active. Rejoin the room.' }, { status: 403 });
+  }
+
   const { data, error } = await supabase.rpc('get_private_room_presence', {
     p_room_id: roomId,
-    p_token_hash: hashGuestToken(token),
+    p_token_hash: tokenHash,
   });
   if (error || !Array.isArray(data)) {
     return NextResponse.json({ error: 'Your room membership is no longer active. Rejoin the room.' }, { status: 403 });
@@ -47,9 +59,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
       displayName: participant.display_name,
       isOnline: participant.is_online,
     })),
-    selfSlot: data.find((participant: { slot: number; display_name: string }) =>
-      participant.slot === data.find((item: { slot: number; display_name: string }) => item.display_name === participant.display_name)?.slot
-    )?.slot ?? null,
+    selfSlot: membership.slot,
   });
 }
 
