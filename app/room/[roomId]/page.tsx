@@ -1,0 +1,8 @@
+import Link from 'next/link';
+import { ArrowLeft, Copy, LockKeyhole, Radio, Users } from 'lucide-react';
+import { roomIdSchema } from '@/lib/room/validation';
+export default async function RoomPage({ params }: { params: Promise<{ roomId: string }> }) {
+  const { roomId } = await params;
+  if (!roomIdSchema.safeParse(roomId).success) return <main className="room-shell"><div className="room-card"><h1>That invitation doesn't look right.</h1><Link href="/">Return home</Link></div></main>;
+  return <main className="room-shell"><header className="room-header"><Link className="wordmark" href="/"><span className="mark">♡</span>two<span>gether</span></Link><span className="privacy-note"><LockKeyhole size={13}/> PRIVATE ROOM</span></header><section className="room-card"><div className="room-icon"><Users size={22}/></div><p className="eyebrow">YOUR PRIVATE CINEMA</p><h1>It’s better when<br/><em>you’re both here.</em></h1><p className="room-description">Your room is ready. Invite one person to join you. The watch room will open once the session service is connected.</p><div className="invite-box"><span>{roomId}</span><button disabled title="Invitation copy will be enabled with room session activation"><Copy size={15}/> COPY</button></div><div className="room-status"><span className="status-pulse"/> Waiting for the second person</div><div className="room-divider"/><div className="setup-warning"><Radio size={16}/><span><b>Room infrastructure not configured</b><br/>Connect Supabase and apply the included migration to activate private room creation and presence.</span></div><Link className="back-link" href="/"><ArrowLeft size={14}/> Back to home</Link></section></main>;
+}
