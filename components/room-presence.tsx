@@ -61,7 +61,7 @@ export function RoomPresence({ roomId }: { roomId: string }) {
         } catch (cause) {
           if (active) setError(cause instanceof Error ? cause.message : 'Connection heartbeat failed.');
         }
-      }, 15000);
+      }, 20000);
     }).catch((cause: unknown) => {
       if (active) setError(cause instanceof Error ? cause.message : 'Could not connect to the room.');
     }).finally(() => {
