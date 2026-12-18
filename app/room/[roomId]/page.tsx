@@ -31,7 +31,7 @@ async function lookupRoom(roomId: string): Promise<RoomLookup> {
 export default async function RoomPage({ params }: { params: Promise<{ roomId: string }> }) {
   const { roomId } = await params;
   if (!roomIdSchema.safeParse(roomId).success) {
-    return <main className="room-shell"><div className="room-card"><h1>That invitation doesn't look right.</h1><Link href="/">Return home</Link></div></main>;
+    return <main className="room-shell"><div className="room-card"><h1>That invitation doesn&apos;t look right.</h1><Link href="/">Return home</Link></div></main>;
   }
 
   const room = await lookupRoom(roomId);
