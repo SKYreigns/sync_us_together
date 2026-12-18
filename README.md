@@ -4,7 +4,7 @@ A private watch-together application for two people. This repository currently c
 
 ## Requirements
 
-- Node.js 20.9+
+- Node.js 22+
 - npm
 - A Supabase project
 
