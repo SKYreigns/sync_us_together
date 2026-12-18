@@ -185,7 +185,7 @@ export function RoomWatch({ roomId }: { roomId: string }) {
         <input aria-label="Direct media URL" value={mediaUrl} onChange={(event) => setMediaUrl(event.target.value)} placeholder="Paste a direct MP4, WebM, or supported HLS URL"/>
         <button type="submit" disabled={busy || !mediaUrl.trim()}><Link2 size={13}/> LOAD LINK</button>
       </form>
-      <label className="watch-upload"><Upload size={14}/>{busy ? 'PROCESSING…' : 'UPLOAD PRIVATE MEDIA'}<input type="file" accept="video/mp4,video/webm,video/quicktime,video/ogg,audio/mpeg,audio/mp4,audio/ogg,audio/wav" disabled={busy} onChange={(event) => { void uploadMedia(event.target.files?.[0]); event.currentTarget.value = ''; }}/><span>Up to 500 MB · stored privately in this room</span></label>
+      <label className="watch-upload"><Upload size={14}/>{busy ? 'PROCESSING…' : 'UPLOAD PRIVATE MEDIA'}<input type="file" accept="video/mp4,video/webm,video/quicktime,video/ogg,audio/mpeg,audio/mp4,audio/ogg,audio/wav" disabled={busy} onChange={(event) => { void uploadMedia(event.target.files?.[0]); event.currentTarget.value = ''; }}/><span>Up to 50 MB · stored privately in this room</span></label>
       {playback?.media_url && <form className="watch-link-form" onSubmit={(event) => { event.preventDefault(); void sendPlayback({ subtitleUrl: subtitleUrl.trim() || null }).catch((cause) => setError(cause instanceof Error ? cause.message : "Could not set subtitles.")); }}>
         <input aria-label="Subtitle WebVTT URL" value={subtitleUrl} onChange={(event) => setSubtitleUrl(event.target.value)} placeholder="Optional subtitle URL (.vtt)"/>
         <button type="submit">SET SUBTITLES</button>
